@@ -8,8 +8,8 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-import config
-from engine.fetch_data import fetch_etf
+from quant_lab import config
+from quant_lab.market_data.fetch import fetch_etf
 
 
 def canonical(value):

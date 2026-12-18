@@ -41,6 +41,6 @@
 
 ## 实现入口与状态
 
-- M0：`run_experiment.py freeze`；回测入口改为使用开盘数据，逐笔流水可核对费用与未成交原因。
-- M1：`register` 固定假设和门槛；`run --stage research|audit` 生成诊断和流水。历史回放不能证明策略通过。
-- M2：`shadow` 已提供只读记录入口，默认由前瞻准入门槛阻止。实现入口和真实策略已经取得准入是两件事。
+- M0：`python -m quant_lab experiment freeze`；回测入口改为使用开盘数据，逐笔流水可核对费用与未成交原因。
+- M1：在 `python -m quant_lab experiment` 下，`register` 固定假设和门槛；`run --stage research|audit` 生成诊断和流水。历史回放不能证明策略通过。
+- M2：在同一入口下，`shadow` 已提供只读记录入口，默认由前瞻准入门槛阻止。实现入口和真实策略已经取得准入是两件事。

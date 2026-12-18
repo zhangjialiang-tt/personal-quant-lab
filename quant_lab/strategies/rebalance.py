@@ -9,7 +9,7 @@ def periodic_rebalance(period_days: int):
     """
     def fn(day_idx, prices, current_weights):
         if day_idx % period_days == 0:
-            from config import TARGET_WEIGHTS
+            from quant_lab.config import TARGET_WEIGHTS
             return dict(TARGET_WEIGHTS)
         return None
     return fn
@@ -21,7 +21,7 @@ def threshold_rebalance(threshold: float):
     返回 weights_fn(day_idx, prices, current_weights) -> dict or None
     """
     def fn(day_idx, prices, current_weights):
-        from config import TARGET_WEIGHTS
+        from quant_lab.config import TARGET_WEIGHTS
         for t, tw in TARGET_WEIGHTS.items():
             if abs(current_weights.get(t, 0.0) - tw) > threshold:
                 return dict(TARGET_WEIGHTS)

@@ -4,7 +4,7 @@ import os
 import pandas as pd
 import akshare as ak
 
-import config
+from quant_lab import config
 
 
 def _cache_path(ticker: str) -> str:

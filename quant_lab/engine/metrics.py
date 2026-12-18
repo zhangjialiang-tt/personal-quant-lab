@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-import config
+from quant_lab import config
 
 
 def cagr(equity: pd.Series) -> float:

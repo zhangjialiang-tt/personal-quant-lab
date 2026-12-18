@@ -3,10 +3,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import config
-from engine.backtester import Backtester, buy_and_hold
-from engine.metrics import all_metrics, max_drawdown, underwater_days, cagr
-from strategies.rebalance import periodic_rebalance, threshold_rebalance
+from quant_lab import config
+from quant_lab.engine.backtester import Backtester, buy_and_hold
+from quant_lab.engine.metrics import all_metrics, max_drawdown, underwater_days, cagr
+from quant_lab.strategies.rebalance import periodic_rebalance, threshold_rebalance
 
 
 def make_prices(days=30, seed=42):

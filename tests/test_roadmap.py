@@ -5,10 +5,10 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
-from engine.backtester import Backtester, Costs
-from engine import snapshot
-from engine.fetch_data import load_aligned
-from run_experiment import register, run, shadow, target_for
+from quant_lab.engine.backtester import Backtester, Costs
+from quant_lab.market_data import snapshot
+from quant_lab.market_data.fetch import load_aligned
+from quant_lab.research import register, run, shadow, target_for
 
 
 def frames():
@@ -96,8 +96,8 @@ def test_rule_uses_only_visible_history():
 
 
 def test_shadow_signal_and_observation_are_read_only(tmp_path, monkeypatch):
-    import run_experiment as exp
-    from engine.snapshot import canonical, digest, dump
+    from quant_lab import research as exp
+    from quant_lab.market_data.snapshot import canonical, digest, dump
     raw = frames()
     days = raw["510300"].index
     end = next(d for i,d in enumerate(days[400:],400) if d.month != days[i-1].month)

@@ -1,5 +1,4 @@
 """ETF 盈利假设：冻结行情、预注册、研究与样本外诊断、只读影子对照。"""
-import argparse
 import csv
 from dataclasses import asdict
 from datetime import datetime
@@ -10,19 +9,20 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-import config
-from engine.backtester import Backtester, Costs, LEDGER_FIELDS
-from engine.fetch_data import load_aligned
-from engine.metrics import max_drawdown, underwater_days
-from engine.snapshot import canonical, digest, dump, freeze, read
+from quant_lab import config
+from quant_lab.engine.backtester import Backtester, Costs, LEDGER_FIELDS
+from quant_lab.market_data.fetch import load_aligned
+from quant_lab.engine.metrics import max_drawdown, underwater_days
+from quant_lab.market_data.snapshot import canonical, digest, dump, read
+from quant_lab.strategies.trend import target_for, trend
 
 ZONE = ZoneInfo("Asia/Shanghai")
 STRATEGY = "monthly-absolute-trend-v1"
 W = dict(config.TARGET_WEIGHTS)
 EQ, BOND = "510300", "511010"
 # 规则与引擎变动会改变预注册身份，不用老计划给新规则背书。
-SOURCE_FILES = ("run_experiment.py", "engine/backtester.py", "engine/fetch_data.py",
-                "engine/metrics.py", "engine/snapshot.py", "config.py")
+SOURCE_FILES = ("research.py", "engine/backtester.py", "engine/metrics.py", "config.py",
+                "market_data/fetch.py", "market_data/snapshot.py", "strategies/trend.py")
 
 
 def date(value):
@@ -34,7 +34,7 @@ def date(value):
 
 def source_id():
     root = Path(__file__).resolve().parent
-    return digest(canonical({p: digest((root/p).read_bytes()) for p in SOURCE_FILES}))
+    return digest(canonical({p: digest((root/p).read_text(encoding="utf-8").encode("utf-8")) for p in SOURCE_FILES}))
 
 
 def load_plan(path):
@@ -65,22 +65,6 @@ def register(a):
         raise ValueError("最长水下天数必须为正数")
     dump(Path(a.plan), plan)
     print(f"已保存固定计划：{a.plan}（{plan['status']}）")
-
-
-def target_for(history, lookback):
-    if len(history) <= lookback:
-        return None
-    return dict(W) if history[EQ].iloc[-1] > history[EQ].iloc[-1-lookback] else {EQ:0.0, BOND:1.0}
-
-
-def trend(lookback, start):
-    def signal(i, history, weights):
-        d = history.index[-1]
-        # 用已经走过的日期判断月首，不查看未来交易日。
-        if d != start and i > 0 and d.to_period("M") == history.index[-2].to_period("M"):
-            return None
-        return target_for(history, lookback)
-    return signal
 
 
 def result(prices, opens, tradable, start, costs, capital, mode, lookback=None, weight=None):
@@ -259,40 +243,3 @@ def shadow(a):
                           recorded_at=datetime.now(ZONE).isoformat(),
                           target_weights=w, actual_order=False))
     print(f"只读影子记录：{target}")
-
-
-def main():
-    top = argparse.ArgumentParser(description=__doc__)
-    sub = top.add_subparsers(dest="command", required=True)
-    f = sub.add_parser("freeze")
-    f.add_argument("--out", default="data/snapshots")
-    f.add_argument("--refresh", action="store_true")
-    p = sub.add_parser("register")
-    for field in ("plan","start","end"):
-        p.add_argument("--"+field, required=True)
-    p.add_argument("--lookback", type=int, default=126)
-    p.add_argument("--capital", type=float, default=config.INITIAL_CAPITAL)
-    for field in ("min-net","min-extra","max-drawdown"):
-        p.add_argument("--"+field, type=float, required=True)
-    p.add_argument("--max-underwater", type=int, required=True)
-    for name in ("run","shadow"):
-        p = sub.add_parser(name)
-        for field in ("plan","snapshot","out"):
-            p.add_argument("--"+field, required=True)
-        if name == "run":
-            p.add_argument("--stage", choices=("research","audit"), required=True)
-        else:
-            p.add_argument("--audit", required=True)
-            p.add_argument("--signal", help="传入已存信号，仅记录下一共同交易日观察")
-    a = top.parse_args()
-    try:
-        if a.command == "freeze":
-            print(freeze(a.out, refresh=a.refresh))
-        else:
-            {"register":register,"run":run,"shadow":shadow}[a.command](a)
-    except (ValueError, OSError, KeyError) as exc:
-        top.exit(2, f"{exc}\n")
-
-
-if __name__ == "__main__":
-    main()

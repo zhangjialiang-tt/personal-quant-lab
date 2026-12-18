@@ -1,15 +1,15 @@
 """主入口：数据拉取体检 → 基准回测与对照 → 参数敏感性扫描 → 图表输出。"""
 import os
-import sys
+import argparse
 
 import pandas as pd
 
-import config
-from engine.fetch_data import load_aligned, print_health
-from engine.backtester import Backtester, buy_and_hold
-from engine.metrics import all_metrics
-from engine.plotter import plot_equity_curves, plot_drawdown_curves
-from strategies.rebalance import periodic_rebalance, threshold_rebalance, PERIOD_MAP, THRESHOLDS
+from quant_lab import config
+from quant_lab.market_data.fetch import load_aligned, print_health
+from quant_lab.engine.backtester import Backtester, buy_and_hold
+from quant_lab.engine.metrics import all_metrics
+from quant_lab.reporting import plot_equity_curves, plot_drawdown_curves
+from quant_lab.strategies.rebalance import periodic_rebalance, threshold_rebalance, PERIOD_MAP, THRESHOLDS
 
 
 def fmt_metrics(name: str, m: dict) -> dict:
@@ -26,7 +26,7 @@ def fmt_metrics(name: str, m: dict) -> dict:
     }
 
 
-def main(initial_capital: float = None):
+def run(initial_capital: float = None):
     init = config.INITIAL_CAPITAL if initial_capital is None else initial_capital
 
     # 1. 数据拉取与体检
@@ -73,7 +73,7 @@ def main(initial_capital: float = None):
     p2 = plot_drawdown_curves(curves)
     print(f"\n图表已生成: {p1}, {p2}")
 
-
-if __name__ == "__main__":
-    cap = float(sys.argv[1]) if len(sys.argv) > 1 else None
-    main(cap)
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="python -m quant_lab backtest", description=__doc__)
+    parser.add_argument("initial_capital", nargs="?", type=float, help="模拟初始资金")
+    run(parser.parse_args(argv).initial_capital)

@@ -15,18 +15,7 @@
 
 ### 二、 推荐工程目录结构
 
-建议在本地建立独立仓库（如 `quant-fund-lab`），配合 Python + Git 管理每次策略迭代，确保所有结论可复现：
-
-```text
-quant-fund-lab/
-├── data/                   # 本地缓存的复权净值与估值数据（CSV/Parquet）
-├── strategies/             # 策略核心逻辑（如 rebalance.py, val_dca.py, grid.py）
-├── engine/                 # 通用回测引擎（撮合、费率、指标计算模块）
-├── reports/                # 自动生成的回测报告与净值对比图（HTML/PNG）
-├── signals/                # 每周/每月定时运行的实盘信号提醒脚本
-└── docs/                   # 策略变更日志与季度复盘记录
-
-```
+项目已采用独立 Python 包。现行目录与启动方式以 [README](../README.md#目录结构) 为准：源代码集中在 `quant_lab/`，研究数据、输出、文档与测试分别置于 `data/`、`reports/`、`docs/`、`tests/`。所有命令从仓库根目录经 `python -m quant_lab` 启动。
 
 **基础技术栈**：`Python 3.10+`、`pandas`、`numpy`、`akshare`（国内基金/ETF/指数数据源）、`matplotlib`（净值与回撤可视化）。
 

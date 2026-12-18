@@ -4,7 +4,7 @@ import math
 
 import pandas as pd
 
-import config
+from quant_lab import config
 
 LEDGER_FIELDS = (
     "signal_date", "execution_date", "ticker", "side", "status", "reason",

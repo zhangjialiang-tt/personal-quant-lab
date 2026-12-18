@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 from matplotlib import font_manager
 import pandas as pd
 
-import config
+from quant_lab import config
 
 
 def _setup_font():

@@ -1,21 +1,15 @@
-"""只读信号脚本：读取最新收盘价，计算股债偏离度并给出执行建议。"""
+"""只读信号：按手工输入的股债市值计算偏离度，不请求行情或下单。"""
 import argparse
-import os
-import sys
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-import config
-from engine.fetch_data import fetch_etf
+from quant_lab import config
 
 THRESHOLD = 0.05  # 偏离超过 5% 建议调仓
 
 
-def main():
-    ap = argparse.ArgumentParser(description="60/40 股债平衡偏离度检查（只读，不自动交易）")
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="python -m quant_lab weekly-check", description="60/40 股债平衡偏离度检查（只读，不自动交易）")
     ap.add_argument("--equity", type=float, required=True, help="当前权益仓位市值（元），如 510300 持仓")
     ap.add_argument("--bond", type=float, required=True, help="当前债券仓位市值（元），如 511010 持仓")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     total = args.equity + args.bond
     w_eq = args.equity / total
@@ -44,7 +38,3 @@ def main():
                   f"买入 510300 金额 {tgt_eq - args.equity:,.0f} 元")
         print("（按 T+1 执行纪律，于下一交易日操作；本脚本不自动下单）")
     print("=" * 56)
-
-
-if __name__ == "__main__":
-    main()
