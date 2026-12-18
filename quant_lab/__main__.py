@@ -4,6 +4,7 @@ from importlib import import_module
 import sys
 
 COMMANDS = {
+    "cross-validate": "双引擎与双数据源交叉验证",
     "backtest": "基准回测、参数扫描和图表",
     "experiment": "行情快照、计划登记、盈利诊断和影子记录",
     "weekly-check": "按手工输入仓位检查周度偏离，不交易",

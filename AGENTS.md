@@ -11,7 +11,7 @@
 工程验证要求见 [指导手册](docs/2-AI%20辅助回测与工程化验证指导手册.md)，阶段范围和验收见 [路线图](docs/roadmap.md)，README 为快速入口。不要用旧文档里的项目定位弱化上述终极目标。
 
 ## 环境与运行
-- 统一解释器：`C:\Users\zhangjl\.venv_money\Scripts\python.exe`，不单独建环境、不安装新依赖。
+- 统一解释器：`C:\Users\zhangjl\.venv_money\Scripts\python.exe`，不单独建环境、不安装新依赖。唯一例外：`apilot` 是双引擎交叉验证的可选验证依赖，仅可通过 `uv pip install --python C:\Users\zhangjl\.venv_money\Scripts\python.exe apilot` 装入 `.venv_money`，版本锁定在 `requirements-validation.txt`；主流程 `backtest`/`experiment`/`weekly-check` 及核心 `requirements.txt` 不依赖 `apilot`。
 - 数据获取：`akshare` 后复权口径（`fund_etf_hist_em(…, adjust="hfq")`），本地 CSV 缓存于 `data/`，已有缓存非强制刷新不覆盖。
 - 根目录不放 Python 脚本；项目代码放 `quant_lab/`。在根目录使用 `python -m quant_lab` 作为统一入口，不写调整 `sys.path` 的启动脚本。
 - 验证命令：`python -m pytest -q` → `python -m quant_lab backtest` → `python -m quant_lab weekly-check --equity <e> --bond <b>`。验证实验用 `python -m quant_lab experiment`。
