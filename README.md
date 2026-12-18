@@ -1,45 +1,18 @@
 # personal-quant-lab
 
-个人基金理财：AI 辅助回测与工程化验证实验室。
+**终极目标：在股票和基金交易上赚钱。** 本项目用可复现的回测检验：一条交易规则扣除成本后，能否比简单基准多赚，并且不突破风险边界。回测、出图和自动化是验证手段，不是盈利证明。
 
-目标是在股票／基金交易上赚钱。这个仓库用可复现的回测、成本核算和风险门槛检验交易规则；能出图不代表策略已经验证。
+第一期只研究低频、只做多的场内 ETF，暂不做个股、场外基金或自动下单。现有 510300／511010 是研究用标的，不是实盘推荐。天天基金日报诊断已有持仓，本仓库验证交易规则，两条流程不混用。
 
-## 目录结构
+## 当前结论
 
-```text
-personal-quant-lab/
-├── quant_lab/
-│   ├── __main__.py    # 统一命令行入口
-│   ├── commands/      # 命令参数和调用入口
-│   ├── engine/        # 撮合、交易费用、绩效指标
-│   ├── market_data/   # 行情读取、对齐、冻结快照
-│   ├── strategies/    # 再平衡与趋势规则
-│   ├── config.py      # 研究参数
-│   ├── research.py    # 计划、验证与影子观察流程
-│   └── reporting.py   # 净值与回撤图表
-├── tests/             # 引擎、实验和 CLI 回归
-├── docs/              # 指导手册、路线图和初始任务档案
-├── data/              # 本地行情与冻结快照（不入 Git）
-├── reports/           # 本地报告、计划与影子记录（不入 Git）
-└── requirements.txt
-```
+首个候选是**用月频趋势调节权益仓位**。以静态 60/40 为主对照，在 2023-01-03 至 2026-12-17 的历史回放中，候选扣费后收益 **+7.43%**，基准 **+11.42%**，候选少赚 **4.00 个百分点**（按未四舍五入数值计算）；双倍成本下少赚 **4.73 个百分点**。这不是事前注册的前瞻验证，候选尚未准入，影子运行没有启动。
 
-## 技术栈
+**下一步：先定位这条规则为什么少赚。** 在同一份冻结行情上找出相对基准拖累最大的 3 段，将仓位、调仓时间和标的表现对齐；做零成本对照区分交易成本与持仓时点的影响；同时比较回撤和水下时间。结果只需回答：该淘汰、只保留为防守候选，还是有具体机制值得登记新假设。已看过的区间不能再次当作盲测。
 
-- Python 3.10+
-- pandas / numpy
-- akshare（国内基金/ETF/指数数据源）
-- matplotlib（净值与回撤可视化）
+## 快速开始
 
-**固定解释器约定**：本项目所有脚本统一使用本机已配齐依赖的 venv，不再单独安装环境：
-
-```text
-C:\Users\zhangjl\.venv_money\Scripts\python.exe
-```
-
-实测版本：Python 3.13.3 / pandas 3.0.2 / numpy 2.4.4 / matplotlib 3.10.8 / akshare 1.18.56。
-
-在仓库根目录用已有环境运行，无需 `pip install -e` 或配置 `PYTHONPATH`：
+在仓库根目录使用现有 Python 3.10+ 环境，无需安装仓库本身或配置 `PYTHONPATH`。已有环境缺少依赖时可按 `requirements.txt` 补齐；Windows 上可用已配好的 `C:\Users\zhangjl\.venv_money\Scripts\python.exe` 替代下文的 `python`。
 
 ```text
 python -m quant_lab --help
@@ -49,31 +22,31 @@ python -m quant_lab weekly-check --equity 6000 --bond 4000
 python -m pytest -q
 ```
 
-旧的根目录脚本入口已移除，请更新本地命令和定时任务。数据目录和报告目录不变，已有快照仍可读取。预注册计划绑定源码指纹，旧布局的计划只能在对应版本继续复跑；不要修改旧计划指纹来绕过校验。
+`backtest` 跑基准与参数扫描并出图；`weekly-check` 只按手工输入的股债市值计算偏离，不获取持仓、不下单。已移除旧的根目录脚本入口，请同步更新本地运行命令或定时任务。
 
-## 工程化验证流程（四阶段）
+## 盈利验证流程
 
-1. **测试集构建**：复权净值/复权收盘价，时间跨度 ≥ 10 年，覆盖急涨急跌、单边熊市、宽幅震荡三类极端周期；校验后冻结 Golden Dataset。
-2. **基准回测**：与买入持有、等权静态配置同周期对比；严禁未来函数（T 日信号 T+1 成交）。
-3. **摩擦建模与压力测试**：真实费率/滑点注入 → 参数敏感性扫描（要求"参数高原"）→ 70/30 样本外验证与最坏起点测试。
-4. **信号自动化与灰度实盘**：只读信号脚本 + 3~6 个月 10%~20% 资金灰度验证。
+1. **冻结行情**：`python -m quant_lab experiment freeze`。优先用本地缓存，缺失才取数；显式传 `--refresh` 才刷新。快照排除中国时区当天，保存后用内容散列校验，不覆盖原快照。记下命令输出的快照路径。
+2. **登记假设**：`python -m quant_lab experiment register --help`。开始前确定计划文件、样本外日期窗口、回看期、最低净收益、相对基准最低增益、最大回撤和最长水下时间。收益与回撤阈值用小数比例，水下时间用交易日。不提供默认实盘门槛。
+3. **跑诊断**：`python -m quant_lab experiment run --plan reports/plan.json --snapshot <快照路径> --stage research --out reports/research-01`。固定计划后，另用 `--stage audit` 评估保留段，输出到新目录。读 `diagnosis.md` 看结论，用 `diagnosis.json` 和 `*_ledger.csv` 追查。敞口接近的静态对照只用于事后归因，不是可交易的盲测基准。
+4. **影子观察**：只有事前注册的前瞻评估通过，`python -m quant_lab experiment shadow --help` 对应的只读工作流才允许记录信号和下一共同开盘观察。历史回放不能放行，也不会触发交易。
 
-## 策略准入门槛
+成交为复权日线模拟，使用分数份额，未覆盖真实委托单位、涨跌停排队和场外申赎。预注册计划绑定源码指纹；旧布局的计划在对应版本复跑，不修改旧指纹绕过检查。完整里程碑见 [路线图](docs/roadmap.md)，验证原则见 [指导手册](docs/2-AI%20辅助回测与工程化验证指导手册.md)。
 
-详见手册第四节：CAGR、最大回撤、卡玛比率 ≥ 0.5、最长水下时间、维护 ≤ 15 分钟/周。
+## 仓库结构
 
-## 熔断机制
-
-实盘回撤突破历史压力测试最大回撤 1.2 倍，或标的底层逻辑根本变化时，立即停止新增买入，回到阶段 1~3 复核。
-
-## 路线图工作流：从行情到盈利诊断
-
-见 [路线图](docs/roadmap.md)。下列命令在仓库根目录运行，使用已配好的 Python 环境。
-
-1. `python -m quant_lab experiment freeze` 读取已有 CSV（缺少时从 AkShare 获取），输出内容寻址的快照路径。需要主动刷新数据才使用 `--refresh`；日期不足或文件散列不符会阻止验证，不覆盖既存快照。快照排除中国时区当天，以免混用未收盘行情。
-2. `python -m quant_lab experiment register --help` 查看假设卡参数。用 `--start`、`--end` 事前锁定样本外窗口；`--min-net`、`--min-extra`、`--max-drawdown` 均为小数比例，`--max-underwater` 为交易日数。阈值由使用者确认，不提供默认实盘门槛。历史窗口会标为 retrospective。
-3. `python -m quant_lab experiment run --plan reports/plan.json --snapshot <快照路径> --stage research --out reports/research-01` 只看研究段。更换参数须用新的研究计划；不要用样本外报告反复挑参数。固定计划后用 `--stage audit` 跑保留段，输出到新目录。历史回放只诊断，不能生成通过准入的记录。
-4. 阅读 `diagnosis.md`，用 `diagnosis.json` 和两个 `*_ledger.csv` 对数。报告区分候选、静态 60/40 和**仅供事后归因**的敞口对照；绝不把复权模拟价视作实际成交价。
-5. 前瞻验证通过后才可运行 `python -m quant_lab experiment shadow --plan reports/plan.json --snapshot <较新快照路径> --audit reports/audit-01/diagnosis.json --out reports/shadow`。月度信号只存本地；之后用更新的快照和 `--signal <信号文件>` 记录下一共同开盘的观测，不下单、不认定成交、不覆盖旧记录。没有通过记录时命令拒绝生成信号。
-
-首期使用分数份额和日线，尚未建模实际委托单位、涨跌停排队或场外申赎；实盘前需另行验证。这一流程不与天天基金持仓日报混用。
+```text
+quant_lab/
+  __main__.py    统一命令入口
+  commands/     参数解析和命令分发
+  engine/       撮合、费用、绩效指标
+  market_data/  行情读取、对齐、冻结快照
+  strategies/   再平衡与趋势规则
+  research.py   计划、验证和影子观察
+  reporting.py  净值与回撤图表
+  config.py     研究参数
+tests/          引擎、实验和命令行回归
+docs/           路线图、指导手册和历史档案
+data/           本地行情与快照（不入 Git）
+reports/        本地计划、报告与影子记录（不入 Git）
+```
