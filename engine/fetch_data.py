@@ -42,15 +42,19 @@ def fetch_etf(ticker: str, start: str = None, end: str = None, force_refresh: bo
     return df
 
 
-def load_aligned(tickers=None, start: str = None, end: str = None, force_refresh: bool = False):
+def load_aligned(tickers=None, start=None, end=None, force_refresh=False, *, frames=None):
     """加载多只标的并对齐共同交易日（Inner Join）。
 
-    返回 (prices, health)：prices 为 close 价 DataFrame，health 为体检报告 dict。
+    返回 (prices, opens, tradable, health)：开盘缺失不向前填充。
     """
     tickers = tickers or list(config.TICKERS)
-    closes, health = {}, {}
+    closes, opens, tradable, health = {}, {}, {}, {}
     for t in tickers:
-        df = fetch_etf(t, start, end, force_refresh)
+        df = frames[t] if frames is not None else fetch_etf(t, start, end, force_refresh)
+        if df.empty or not df.index.is_unique or not df.index.is_monotonic_increasing:
+            raise ValueError(f"{t}: 行情为空、日期重复或乱序")
+        opens[t] = df["open"]
+        tradable[t] = (df["volume"] > 0) & (df["amount"] > 0)
         closes[t] = df["close"]
         jumps = int((df["close"].pct_change().abs() > 0.15).sum())
         health[t] = {
@@ -61,7 +65,11 @@ def load_aligned(tickers=None, start: str = None, end: str = None, force_refresh
             "jump_gt15pct": jumps,
         }
     prices = pd.DataFrame(closes).dropna()  # inner join 共同交易日
-    return prices, health
+    if prices.empty:
+        raise ValueError("不存在共同交易日")
+    for t in tickers:
+        health[t]["not_aligned"] = len(closes[t].index.difference(prices.index))
+    return prices, pd.DataFrame(opens).reindex(prices.index), pd.DataFrame(tradable).reindex(prices.index), health
 
 
 def print_health(prices: pd.DataFrame, health: dict) -> None:

@@ -30,33 +30,32 @@ def main(initial_capital: float = None):
     init = config.INITIAL_CAPITAL if initial_capital is None else initial_capital
 
     # 1. 数据拉取与体检
-    prices, health = load_aligned()
+    prices, opens, tradable, health = load_aligned()
     print_health(prices, health)
-    opens = prices.copy()  # 无开盘价缓存时以收盘价近似（严格模式可扩展 opens 缓存）
 
     curves = {}
     rows = []
 
     # 2. 目标策略：60/40 半年再平衡
     for period_name, days in PERIOD_MAP.items():
-        bt = Backtester(prices, opens, periodic_rebalance(days))
+        bt = Backtester(prices, opens, periodic_rebalance(days), tradable=tradable)
         eq, cost, cnt = bt.run(init)
         curves[f"60/40 {period_name}再平衡"] = eq
         rows.append(fmt_metrics(f"60/40 {period_name}再平衡", all_metrics(eq, cost, cnt)))
 
     # 3. 阈值偏离再平衡
     for th in THRESHOLDS:
-        bt = Backtester(prices, opens, threshold_rebalance(th))
+        bt = Backtester(prices, opens, threshold_rebalance(th), tradable=tradable)
         eq, cost, cnt = bt.run(init)
         curves[f"60/40 阈值{th:.0%}"] = eq
         rows.append(fmt_metrics(f"60/40 阈值{th:.0%}", all_metrics(eq, cost, cnt)))
 
     # 4. 对照组
-    eq_bh, cost_bh, _ = buy_and_hold(prices, opens, "510300", init)
+    eq_bh, cost_bh, _ = buy_and_hold(prices, opens, "510300", init, tradable=tradable)
     curves["Buy&Hold 100% 510300"] = eq_bh
     rows.append(fmt_metrics("Buy&Hold 100% 510300", all_metrics(eq_bh, cost_bh, 0)))
 
-    bt_static = Backtester(prices, opens, lambda i, p, w: dict(config.TARGET_WEIGHTS) if i == 0 else None)
+    bt_static = Backtester(prices, opens, lambda i, p, w: dict(config.TARGET_WEIGHTS) if i == 0 else None, tradable=tradable)
     eq_st, cost_st, cnt_st = bt_static.run(init)
     curves["Static 60/40"] = eq_st
     rows.append(fmt_metrics("Static 60/40", all_metrics(eq_st, cost_st, cnt_st)))
